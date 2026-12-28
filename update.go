@@ -52,7 +52,7 @@ var (
 	ErrNoTopic       = errors.New(`missing "topic" parameter`)
 	ErrInvalidTopic  = errors.New(`invalid "topic" parameter`)
 	ErrReservedTopic = errors.New(`"topic" addresses the hub's reserved namespace`)
-	ErrInvalidID     = errors.New(`invalid "id" parameter`)
+	ErrInvalidID     = errors.New(`invalid "id" parameter: use printable ASCII with no space at the start or end, not starting with "#", and not "earliest"`)
 	ErrInvalidType   = errors.New(`invalid "type" parameter`)
 	ErrInvalidRetry  = errors.New(`invalid "retry" parameter`)
 	ErrInvalidData   = errors.New(`invalid "data" parameter`)
@@ -82,8 +82,10 @@ func (u *Update) validate() error {
 		if len(u.ID) > MaxIDLength {
 			return ErrTooLarge
 		}
-		// As the spec has it: no control or format characters, not "earliest", not starting with "#" (the hub's own).
-		if !validText(u.ID) || u.ID[0] == '#' || u.ID == earliest {
+		// As the spec has it: printable ASCII that Last-Event-ID carries unchanged (an IRI is published in its URI
+		// form), not "earliest", not starting with "#" (the hub's own). Only what a publisher supplies is checked:
+		// ids already in the history, or from another node, are kept as they are.
+		if !headerSafe(u.ID) || u.ID[0] == '#' || u.ID == earliest {
 			return ErrInvalidID
 		}
 	}

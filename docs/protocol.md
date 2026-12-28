@@ -19,6 +19,12 @@ Keys are HMAC secrets, PEM public keys or JWK Set URLs ([configuration](configur
 
 The official [conformance suite](https://mercure.rocks/docs/ecosystem/conformance-tests) passes. It covers publishing, topic matching and private updates. The [compatibility suite](../test/compat) covers what it does not (OAuth tokens, replay, the subscriptions API): it runs FrankenPHP's and Symfony's clients and compares Gossiper's answers with the reference hub's.
 
+## Event IDs
+
+A publisher's `id` must be printable ASCII (U+0020 to U+007E) with no space at the start or end, must not start with `#` and must not be `earliest`; it can be up to 1024 bytes. It travels back in the `Last-Event-ID` header, which carries nothing else unchanged. Publish an IRI in its URI form (`urn:caf%C3%A9`, not `urn:café`).
+
+**Changed in 0.4.6:** publishers using IDs with other characters (accented letters, emoji, U+2028 and so on) or with a leading or trailing space now get `400`. This applies to every publish: form, streaming, `Hub.Publish` and the Go client. IDs already in the history are kept, replayed and resumed from as before.
+
 ## Where Gossiper differs from the spec
 
 - No publisher can forge the hub's own events. Topics under its path (`/.well-known/mercure/…`, however spelled), the topic `*` and the event type `mercure` are refused. That is draft-08's rule; Gossiper applies it to draft-07 too.

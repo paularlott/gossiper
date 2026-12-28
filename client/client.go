@@ -33,6 +33,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -706,6 +707,10 @@ func (u Update) check() error {
 	}
 	if !ok {
 		return &Error{Status: http.StatusBadRequest, Message: "invalid UTF-8"}
+	}
+	// The ids Mercure forbids: Last-Event-ID could not carry them back.
+	if u.ID != strings.Trim(u.ID, " ") || strings.ContainsFunc(u.ID, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
+		return &Error{Status: http.StatusBadRequest, Message: `Invalid "id" parameter: use printable ASCII with no space at the start or end`}
 	}
 	return nil
 }

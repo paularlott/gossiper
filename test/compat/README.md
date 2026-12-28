@@ -12,7 +12,7 @@ go test -tags compat -count=1 -v ./test/compat/          # ~65 s
 docker compose -f test/compat/docker-compose.yml down -v
 ```
 
-`COMPAT_UP=1` makes the test start the stack itself. Needs Docker, Go and Node 24 (the JS test runs `npm install` of
+`COMPAT_UP=1` makes the test start the stack itself. Needs Docker, Go and Node 26 (the JS test runs `npm install` of
 `eventsource` once). The whole run takes about 3 minutes.
 
 | Host port | Container | Role |
@@ -60,7 +60,7 @@ b. Differential (same raw request to both hubs; status, Content-Type, WWW-Authen
    - subscriptions API and subscription events: `gossiper-modern` against the reference (must match);
      default (draft-07) mode compared too, with the format differences marked known, plus a shape test of it.
 
-c. Node 24 (`eventsource` + fetch streaming) against both hubs: cookie auth via `/discover`, private vs anonymous,
+c. Node 26 (`eventsource` + fetch streaming) against both hubs: cookie auth via `/discover`, private vs anonymous,
    custom event type/retry/multi-line/unicode, reconnection with `Last-Event-ID` (connection cut mid-stream, no loss and
    no duplicate, cookie re-sent), `lastEventID=` and `earliest` replay, Bearer fetch stream, refused bad token.
 
@@ -89,7 +89,7 @@ are minted per hub (`aud` = the hub URL the client contacts, `iss` = `https://lo
   `mercure`, `match`/`match_type` members, payload), ~35 API requests with grants of different breadth;
 - symfony/mercure 0.9 publishing through Gossiper (both modes) and through the reference (frames must be identical),
   publisher grant enforcement, `/v1/discover` token as `__Secure-` cookie;
-- Node 24: `?match=` / `match_urlpattern` EventSource, QUERY via fetch, cookie and Bearer access tokens, reconnection
+- Node 26: `?match=` / `match_urlpattern` EventSource, QUERY via fetch, cookie and Bearer access tokens, reconnection
   with `Last-Event-ID`, `last_event_id` replay, protected-resource metadata and the 401 challenge.
 
 ## Result
@@ -113,8 +113,8 @@ choice (draft-07 format, limits, `both` mode affordances) or leniency/strictness
 | `retry=` empty / `retry=0` on publish | empty ignored; 0 dropped | empty 400; `retry: 0` sent | Minor: `retry: 0` makes browsers reconnect with no delay; Symfony never sends it |
 | `type` longer than 256 bytes | accepted | 400 | Minor (limit) |
 | Body over 1 MiB | accepted | 413 (`--max-publish-size`) | Configurable |
-| CORS preflight | only GET grants; plain OPTIONS 405 | grants GET/HEAD/POST, echoes valid request headers, `Max-Age: 600`; plain OPTIONS 204 | No (superset) |
-| 405 responses | no `Allow` | `Allow` | No |
+| CORS preflight | only GET grants; plain OPTIONS 405 | grants GET/HEAD/POST, echoes valid request headers, `Max-Age: 600`; plain OPTIONS 204 without `Allow` or `Content-Type` (the reference's 405 has both) | No (superset) |
+| 405 responses | a text body, no `Allow` | `Allow`, no body or `Content-Type` | No |
 | `HEAD /subscriptions` | 405 | 200 | No |
 | `/subscriptions/a/b/c` | 400 | 404 | No |
 | Error body texts | e.g. `missing "match" subscription parameter` | `Missing "topic" parameter` | No (not machine-readable) |
@@ -138,9 +138,9 @@ client.
 | `last_event_id=` empty | replays from the start, `Mercure-Last-Event-ID: earliest` | treated as absent | No |
 | Origin with trailing slash on cookie publish | 400 | accepted | No |
 | Protected-resource metadata | 5 members | plus `mercure_matcher_types_supported`; `Cache-Control: max-age=300` | No |
-| `Allow` on 405 | absent | present | No |
+| 405 responses | a text body, no `Allow` | `Allow`, no body or `Content-Type` | No |
 | Subscriptions API edge paths | `/subscriptions/{unknown type}`: 404; `/subscriptions/{unknown type}/{m}` and the 2-segment draft-07 path: 400; HEAD 405 | 200 empty list; 404; HEAD 200 | No |
-| CORS | preflight only for GET; plain OPTIONS 405 | grants GET/HEAD/POST/QUERY and echoes valid request headers, `Max-Age: 600`; plain OPTIONS 204 | No (superset) |
+| CORS | preflight only for GET; plain OPTIONS 405 | grants GET/HEAD/POST/QUERY and echoes valid request headers, `Max-Age: 600`; plain OPTIONS 204 without `Allow` or `Content-Type` (the reference's 405 has both) | No (superset) |
 | `Access-Control-Expose-Headers` | `Accept-Query, Link, Mercure-Last-Event-ID` | adds `Last-Event-ID` (both mode) | No |
 
 `--protocol both` additionally accepts what draft-07 clients need on the same endpoint (all verified as the only

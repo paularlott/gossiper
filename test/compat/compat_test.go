@@ -273,6 +273,10 @@ func kn(reason string, fields ...string) known {
 	return k
 }
 
+// A plain OPTIONS, without Access-Control-Request-Method.
+var knPlainOptions = kn("a plain OPTIONS: the reference answers 405 with a text body and an Allow header, Gossiper 204 with neither",
+	"status", "header:Content-Type", "header:Allow")
+
 var knPreflight = kn("Gossiper answers CORS preflights for POST and echoes any (syntactically valid) request headers; the reference only grants GET preflights (publishing needs no preflight when it uses the cookie and a form body)",
 	"header:Access-Control-Allow-Origin", "header:Access-Control-Allow-Credentials", "header:Access-Control-Allow-Methods", "header:Access-Control-Allow-Headers")
 
@@ -547,9 +551,9 @@ func TestPublishValidation(t *testing.T) {
 			return r
 		}},
 		{name: "method-get-is-a-subscribe", req: method(http.MethodGet)},
-		{name: "method-put", known: kn("Gossiper adds an Allow header to its 405", "header:Allow"), req: method(http.MethodPut)},
-		{name: "method-patch", known: kn("Gossiper adds an Allow header to its 405", "header:Allow"), req: method(http.MethodPatch)},
-		{name: "method-delete", known: kn("Gossiper adds an Allow header to its 405", "header:Allow"), req: method(http.MethodDelete)},
+		{name: "method-put", known: knAllow, req: method(http.MethodPut)},
+		{name: "method-patch", known: knAllow, req: method(http.MethodPatch)},
+		{name: "method-delete", known: knAllow, req: method(http.MethodDelete)},
 		{name: "method-head", req: method(http.MethodHead)},
 		{name: "unknown-path", req: func() req { r := publishReq(pubForm(topic), tok, nil); r.Path = "/.well-known/mercure/nope"; return r }},
 		{name: "path-without-well-known", req: func() req { r := publishReq(pubForm(topic), tok, nil); r.Path = "/"; return r }},
@@ -639,12 +643,12 @@ func TestCORS(t *testing.T) {
 		{name: "preflight-subscribe-allowed", req: opt(map[string]string{"Origin": allowedOrigin, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization,last-event-id"})},
 		{name: "preflight-publish-allowed", known: knPreflight, req: opt(map[string]string{"Origin": allowedOrigin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type"})},
 		{name: "preflight-bad-origin", req: opt(map[string]string{"Origin": badOrigin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization"})},
-		{name: "preflight-no-request-method", known: kn("an OPTIONS without Access-Control-Request-Method: reference 405, Gossiper 204", "status"), req: opt(map[string]string{"Origin": allowedOrigin})},
+		{name: "preflight-no-request-method", known: knPlainOptions, req: opt(map[string]string{"Origin": allowedOrigin})},
 		{name: "preflight-no-origin", req: opt(map[string]string{"Access-Control-Request-Method": "POST"})},
 		{name: "preflight-method-put", known: knPreflight, req: opt(map[string]string{"Origin": allowedOrigin, "Access-Control-Request-Method": "PUT"})},
 		{name: "preflight-method-delete", known: knPreflight, req: opt(map[string]string{"Origin": allowedOrigin, "Access-Control-Request-Method": "DELETE"})},
 		{name: "preflight-custom-header", known: knPreflight, req: opt(map[string]string{"Origin": allowedOrigin, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "x-custom-header"})},
-		{name: "options-without-cors-headers", known: kn("a plain OPTIONS: reference 405, Gossiper 204", "status"), req: opt(nil)},
+		{name: "options-without-cors-headers", known: knPlainOptions, req: opt(nil)},
 		{name: "preflight-on-subscriptions-api", req: func() req {
 			return req{Method: http.MethodOptions, Path: hubPath + "/subscriptions", Header: map[string]string{"Origin": allowedOrigin, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization"}}
 		}},

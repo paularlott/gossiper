@@ -25,7 +25,7 @@ var (
 	knMalformed = kn("an undecodable token: Gossiper answers 401 invalid_token for every one (RFC 6750); the reference answers 400 invalid_request for garbage and 2-segment tokens; both refuse it", "status", "header:WWW-Authenticate")
 	knSlash     = kn("Gossiper normalizes a trailing slash in the Origin header before checking publish_origins; the reference rejects it (browsers never send it)", "status", "header:WWW-Authenticate", "header:Access-Control-Allow-Origin", "header:Access-Control-Allow-Credentials")
 	knLimit     = kn("Gossiper answers 413 for a field over its size limit (id 1 KiB, type 256 B, topic 4 KiB); the reference answers 400 for ids/topics and accepts any type length", "status")
-	knAllow     = kn("Gossiper adds an Allow header (get, head, options, post, query) to its 405", "header:Allow")
+	knAllow     = kn("Gossiper's 405 has an Allow header (get, head, options, post, query) and no body, so no Content-Type; the reference's has a text body and no Allow", "header:Allow", "header:Content-Type")
 )
 
 var knLegacyAccepted = kn("the default Gossiper (--protocol both) also accepts draft-07 tokens/parameters; --protocol modern and the reference refuse them", "*")
@@ -483,7 +483,7 @@ func TestModernCORSAndMetadata(t *testing.T) {
 		{name: "preflight-query-content-type", known: knPre, req: opt(hubPath, hdrs("Origin", allowedOrigin, "Access-Control-Request-Method", "QUERY", "Access-Control-Request-Headers", "content-type,authorization"))},
 		{name: "preflight-post-authorization", known: knPre, req: opt(hubPath, hdrs("Origin", allowedOrigin, "Access-Control-Request-Method", "POST", "Access-Control-Request-Headers", "authorization,content-type"))},
 		{name: "preflight-bad-origin", req: opt(hubPath, hdrs("Origin", badOrigin, "Access-Control-Request-Method", "GET"))},
-		{name: "preflight-no-method", known: kn("plain OPTIONS: reference 405, Gossiper 204", "status"), req: opt(hubPath, hdrs("Origin", allowedOrigin))},
+		{name: "preflight-no-method", known: knPlainOptions, req: opt(hubPath, hdrs("Origin", allowedOrigin))},
 		// protected resource metadata (RFC 9728)
 		{name: "prm-get", req: func(hub) req { return req{Path: prmPath} }},
 		{name: "prm-head", req: func(hub) req { return req{Method: http.MethodHead, Path: prmPath} }},
@@ -1256,7 +1256,7 @@ func TestSymfonyV1Discover(t *testing.T) {
 	}
 }
 
-// Browser-style checks (Node 24, `eventsource`, fetch) with the Mercure 1.0 protocol: ?match=, access tokens in the
+// Browser-style checks (Node 26, `eventsource`, fetch) with the Mercure 1.0 protocol: ?match=, access tokens in the
 // __Secure- cookie and as Bearer, QUERY, url patterns, last_event_id.
 func TestJavaScriptModern(t *testing.T) {
 	node, err := exec.LookPath("node")

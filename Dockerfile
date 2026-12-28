@@ -2,7 +2,7 @@
 ARG DOCKER_HUB
 
 # The API description and reference (web/dist), embedded in the binary; the same on every platform.
-FROM --platform=${BUILDPLATFORM} ${DOCKER_HUB}library/node:24-alpine AS web
+FROM --platform=${BUILDPLATFORM} ${DOCKER_HUB}library/node:26-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
@@ -10,7 +10,7 @@ COPY web/ ./
 RUN npm run build
 
 # Built on the build machine's platform and cross-compiled for the target, so a multi-platform build needs no emulation.
-FROM --platform=${BUILDPLATFORM} ${DOCKER_HUB}library/golang:1.27.4-alpine AS build
+FROM --platform=${BUILDPLATFORM} ${DOCKER_HUB}library/golang:1.27.5-alpine AS build
 ARG TARGETOS
 ARG TARGETARCH
 ARG BUILT_AT
@@ -26,7 +26,7 @@ RUN mkdir -p /data
 
 # The third-party notices (THIRD_PARTY_LICENSES.txt): the Go modules and the JavaScript the binary bundles. Made once,
 # on the build machine's platform.
-FROM --platform=${BUILDPLATFORM} ${DOCKER_HUB}library/golang:1.27.4-alpine AS licenses
+FROM --platform=${BUILDPLATFORM} ${DOCKER_HUB}library/golang:1.27.5-alpine AS licenses
 WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod go install github.com/google/go-licenses/v2@v2.0.1
 COPY go.mod go.sum ./

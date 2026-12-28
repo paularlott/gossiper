@@ -274,3 +274,65 @@ func TestSchemaVersion(t *testing.T) {
 		t.Fatal("a file of a later schema was opened")
 	}
 }
+
+// A history written before the hub refused such event ids is still read, replayed and resumed from.
+func TestStoredIDsNoLongerAccepted(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.db")
+	old := []string{"message-é", " earliest", "a\u2028b \U0001F600", "trailing ", "urn:last"}
+	s := open(t, path)
+	clock := hlc.NewClock() // stamps of now, so that the history's age limit keeps them
+	for _, id := range old {
+		s.Save(&gossiper.Update{ID: id, Topics: []string{"https://t.test/a"}, Data: "x", Stamp: uint64(clock.Now()), Origin: "n"})
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	h, err := gossiper.New(gossiper.Config{PublisherKey: auth.KeyConfig{Key: secret}, Protocol: gossiper.ProtocolBoth, Anonymous: true, HistoryStore: open(t, path), Heartbeat: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	defer func() { srv.Close(); h.Close(context.Background()) }()
+
+	// resume returns the n updates sent to a subscriber resuming from cursor, given as a query parameter (which
+	// keeps every byte) or as the header.
+	resume := func(cursor string, header bool, n int) []string {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		q := url.Values{"topic": {"https://t.test/a"}}
+		if !header {
+			q.Set("lastEventID", cursor)
+		}
+		req, _ := http.NewRequestWithContext(ctx, "GET", srv.URL+"/.well-known/mercure?"+q.Encode(), nil)
+		if header {
+			req.Header.Set("Last-Event-ID", cursor)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		sc := bufio.NewScanner(resp.Body)
+		var got []string
+		for len(got) < n && sc.Scan() {
+			if id, ok := strings.CutPrefix(sc.Text(), "id: "); ok {
+				got = append(got, id)
+			}
+		}
+		return got
+	}
+
+	if got := resume("earliest", false, len(old)); fmt.Sprintf("%q", got) != fmt.Sprintf("%q", old) {
+		t.Fatalf("replayed %q, want %q", got, old)
+	}
+	for i, id := range old[:len(old)-1] {
+		if got := resume(id, false, len(old)-i-1); fmt.Sprintf("%q", got) != fmt.Sprintf("%q", old[i+1:]) {
+			t.Errorf("resumed after %q with %q, want %q", id, got, old[i+1:])
+		}
+	}
+	if got := resume(old[0], true, len(old)-1); fmt.Sprintf("%q", got) != fmt.Sprintf("%q", old[1:]) {
+		t.Errorf("resumed after the header %q with %q, want %q", old[0], got, old[1:])
+	}
+}

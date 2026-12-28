@@ -969,3 +969,13 @@ func TestSubscriptionEventTooLarge(t *testing.T) {
 		t.Fatal("no error for an event over MaxEventSize")
 	}
 }
+
+// The ids Mercure forbids are refused before they are sent.
+func TestUpdateCheckEventID(t *testing.T) {
+	for id, ok := range map[string]bool{"": true, "urn:uuid:60a76c80-d399-11d9-b93c-0003939e0af6": true, "a b": true,
+		"é": false, "a\u2028b": false, "\U0001F600": false, " a": false, "a ": false, " earliest": false, "a\nb": false} {
+		if err := (Update{ID: id, Topics: []string{"t"}}).check(); (err == nil) != ok {
+			t.Errorf("check of id %q: %v, accepted should be %v", id, err, ok)
+		}
+	}
+}

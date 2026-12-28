@@ -1,12 +1,12 @@
 # Gossiper, built from the repository root (the compose file sets the build context to ../..).
-FROM golang:1.27.4-alpine3.24 AS build
+FROM golang:1.27.5-alpine3.25 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -o /out/gossiper ./cmd/gossiper
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates
 COPY --from=build /out/gossiper /usr/local/bin/gossiper
 EXPOSE 3000

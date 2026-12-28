@@ -18,7 +18,7 @@ jobs:
           go-version-file: go.mod
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
       - name: Build the API description and reference (lints the OpenAPI description)
         run: cd web && npm ci --no-audit --no-fund --ignore-scripts && npm run build
       - name: Format
@@ -40,7 +40,7 @@ jobs:
           go-version-file: go.mod
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
       - name: Start the compatibility stack
         run: docker compose -f test/compat/docker-compose.yml up -d --build --wait
       - name: Compatibility tests

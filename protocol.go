@@ -205,6 +205,17 @@ func validText(s string) bool {
 	return true
 }
 
+// headerSafe reports whether s is printable ASCII (U+0020 to U+007E) with no space at either end: what an HTTP
+// header field gives back as it was sent.
+func headerSafe(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < 0x20 || s[i] > 0x7e {
+			return false
+		}
+	}
+	return s == strings.Trim(s, " ")
+}
+
 // escapeStrayPercent escapes each "%" of s that does not start a percent-encoded octet.
 func escapeStrayPercent(s string) string {
 	var b strings.Builder

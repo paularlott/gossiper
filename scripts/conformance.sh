@@ -7,7 +7,8 @@
 #   scripts/conformance.sh [playwright args...]     e.g. --project=chromium
 #
 # Needs git, Node.js (npm, npx) and a built bin/gossiper (task build). The suite signs with Mercure's development key,
-# as issuer https://localhost for the audience https://localhost/.well-known/mercure; the hub is started to match.
+# as the issuer http://localhost:<port> (the hub's origin) for the audience http://localhost:<port>/.well-known/mercure;
+# the hub is started to match.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -24,7 +25,8 @@ npx playwright install >/dev/null
 
 "$bin" serve --listen "127.0.0.1:$port" --http-only --anonymous --log-level warn \
   --publisher-key '!ChangeThisMercureHubJWTSecretKey!' \
-  --resource-identifier https://localhost/.well-known/mercure &
+  --resource-identifier "http://localhost:$port/.well-known/mercure" \
+  --trusted-issuers "http://localhost:$port" &
 hub=$!
 for _ in $(seq 50); do nc -z 127.0.0.1 "$port" 2>/dev/null && break; sleep 0.1; done
 

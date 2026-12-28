@@ -92,7 +92,7 @@ Gossiper reads FrankenPHP's `MERCURE_*` variables. `symfony/mercure` 0.9 or late
 
 ## Development
 
-Gossiper builds with Go 1.27.4 or later. The admin API's reference ([web/openapi/openapi.yaml](web/openapi/openapi.yaml), rendered by Redoc into the binary) needs Node.js 24; `go build` alone works without it. Builds and releases use [Task](https://taskfile.dev); the version is in [build/version.go](build/version.go).
+Gossiper builds with Go 1.27.4 or later. The admin API's reference ([web/openapi/openapi.yaml](web/openapi/openapi.yaml), rendered by Redoc into the binary) needs Node.js 26; `go build` alone works without it. Builds and releases use [Task](https://taskfile.dev); the version is in [build/version.go](build/version.go).
 
 ```bash
 task build              # bin/gossiper for this machine
