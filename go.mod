@@ -6,8 +6,8 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/paularlott/cli v0.10.3
-	github.com/paularlott/gossip v0.32.0
-	github.com/paularlott/gossiper/client v1.0.0
+	github.com/paularlott/gossip v0.32.1
+	github.com/paularlott/gossiper/client v1.0.1
 	github.com/paularlott/logger v0.4.0
 	github.com/shamaton/msgpack/v3 v3.3.1
 	go.yaml.in/yaml/v3 v3.0.6
@@ -22,7 +22,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/ncruces/go-strftime v1.2.2 // indirect
+	github.com/ncruces/go-strftime v1.3.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
